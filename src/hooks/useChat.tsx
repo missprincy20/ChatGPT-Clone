@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Message } from "../types";
-import { getChatResponse, getChatStreamResponse } from "../api/chat";
+import { getChatResponse } from "../api/chat";
+import { speak } from "../utils/speach"; 
 
 export default function useChat() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -9,13 +10,15 @@ export default function useChat() {
   const [error, setError] = useState<string | null>(null);
   const [model, setModel] = useState("llama-3.3-70b-versatile");
 
-  const sendMessage = async () => {
+  const sendMessage = async (message?: string) => {
     try {
+      const text = message || input;
+
       // create the userMessage
       const userMessage: Message = {
         id: crypto.randomUUID(),
         role: "user",
-        content: input,
+        content: text,
       };
 
       const updatedMessages = [...messages, userMessage];
@@ -26,25 +29,17 @@ export default function useChat() {
 
       setIsLoading(true);
 
-      await getChatStreamResponse(updatedMessages, model, (data: string) => {
-        setMessages((messages) => {
-          const lastMessage = messages[messages.length - 1];
+      // call the Gemini API.
+      const groqResponse: string = await getChatResponse(updatedMessages, model);
 
-          if (lastMessage.role !== "assistant") {
-            const assistantMessage: Message = {
-              id: crypto.randomUUID(),
-              role: "assistant",
-              content: data,
-            }
+      const assistantMessage: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: groqResponse,
+      };
 
-            return [...messages, assistantMessage];
-
-          } else {
-            return [...messages.slice(0, messages.length-1), { ...lastMessage, content: lastMessage.content + data}]
-          }  
-        });
-    })
-      
+      setMessages((prev) => [...prev, assistantMessage]);
+      speak(groqResponse);
 
     } catch (error) {
       console.error("Error sending message:", error);
@@ -57,13 +52,12 @@ export default function useChat() {
 
   const retry = async () => {
     try {
-
       setIsLoading(true);
 
-      // call the Gemini API.
+      // call the chat API with the latest messages
       const groqResponse: string = await getChatResponse(messages, model);
 
-      // Craete the assistant message.
+      // Create the assistant message and append it
       const assistantMessage: Message = {
         id: crypto.randomUUID(),
         role: "assistant",
@@ -72,7 +66,8 @@ export default function useChat() {
 
       setMessages((messages) => [...messages, assistantMessage]);
 
-      setError(null);
+      // speak the assistant response
+      speak(groqResponse);
 
     } catch (error) {
       console.error("Error retrying message:", error);

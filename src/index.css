@@ -1,1 +1,12 @@
 @import "tailwindcss";
+
+.sidebar button.active {
+  background: #4f46e5;   /* nice blue highlight */
+  color: white;
+  font-weight: 600;
+  border-left: 4px solid #ffffff;
+}
+
+.sidebar button:hover {
+  background: #3a3a3a;
+}

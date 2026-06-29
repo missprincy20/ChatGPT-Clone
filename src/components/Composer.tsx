@@ -1,6 +1,4 @@
-import { ArrowUpRight01Icon } from '@hugeicons/core-free-icons';
-import { HugeiconsIcon } from '@hugeicons/react';
-
+import { useRef } from "react";
 interface ComposerProps {
     value: string;
     onChange: (content: string) => void;
@@ -10,6 +8,46 @@ interface ComposerProps {
 }
 
 export default function Composer({ value, onChange, onSend, model, onModelChange }: ComposerProps) {
+
+    const recognitionRef = useRef<any>(null);
+
+const startListening = () => {
+    console.log("Mic button clicked");
+
+  const SpeechRecognition =
+    (window as any).SpeechRecognition ||
+    (window as any).webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    alert("Speech Recognition is not supported in this browser.");
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+
+  recognition.lang = "en-US"; // Hindi ke liye "hi-IN"
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = (event: any) => {
+    const transcript = event.results[0][0].transcript;
+
+    // Input box me text dikhana
+    onChange(transcript);
+
+    // Automatically send karna
+    setTimeout(() => {
+        onChange(transcript);
+        onSend(transcript);
+    }, 100);
+};
+
+  recognition.start();
+
+  recognitionRef.current = recognition;
+};
+
+
 
 
     return (
@@ -31,6 +69,7 @@ export default function Composer({ value, onChange, onSend, model, onModelChange
             </input>
 
             <select
+                aria-label="Select model"
                 value={model}
                 onChange={(e: any) => onModelChange(e.target.value)}
                 className="outline-none bg-transparent text-black"
@@ -41,13 +80,20 @@ export default function Composer({ value, onChange, onSend, model, onModelChange
 
             </select>
 
+            <button
+            onClick={startListening}
+            className="ml-2 bg-blue-600 text-white px-4 py-2 rounded-full"
+            >
+                🎤
+            </button>
+
 
             <button 
                 disabled={value.trim() === ""}
                 onClick={() => onSend(value)}
                 className="ml-2 bg-black text-white disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 rounded-full"
             >
-                <HugeiconsIcon icon={ArrowUpRight01Icon} />
+                Send
             </button>
             
         </div>
